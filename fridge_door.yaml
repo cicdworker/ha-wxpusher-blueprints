@@ -1,0 +1,64 @@
+blueprint:
+  name: 冰箱门持续打开提醒 · Fridge door left open
+  description: |-
+    先用虚拟开关和 10 秒演练。默认只在 Home Assistant 创建本地通知。
+    确认本地提醒后，可按指南配置 WxPusher。切勿在蓝图、动作或 URL 填令牌。
+    Start with a Toggle helper and 10 seconds. Local notification by default.
+    Never paste credentials into this blueprint, action fields or a URL.
+    [安装与停用 / Setup and rollback](https://github.com/cicdworker/ha-wxpusher-blueprints/blob/v0.1.0/README.md)
+    · WxPusher 团队独立维护，AI 辅助 / Independent, AI-assisted.
+  domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    door:
+      name: 门磁或测试开关 / Contact sensor or test toggle
+      description: 只选一个开启为 on、关闭为 off 的实体。Choose one entity with on = open and off = closed.
+      selector:
+        entity:
+          filter:
+            - domain: binary_sensor
+            - domain: input_boolean
+    hold_seconds:
+      name: 连续开启秒数 / Continuous seconds open
+      description: 演练用 10，日常可改为 120。Use 10 for rehearsal and 120 for two minutes.
+      default: 10
+      selector:
+        number:
+          min: 5
+          max: 3600
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    delivery:
+      name: 提醒动作 / Reminder actions
+      description: |-
+        初次保留本地通知。确认收件人后，可添加已配置的 rest_command.wxpusher_fridge，无需参数。
+        Keep the local action for rehearsal. Optionally add the configured REST command with no arguments.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: 冰箱门提醒 / Fridge reminder
+            message: 已连续开启到设定时间，请检查。The selected contact or toggle stayed on.
+      selector:
+        action: {}
+
+mode: single
+triggers:
+  - trigger: state
+    id: held_open
+    entity_id: !input door
+    from: "off"
+    to: "on"
+    for:
+      seconds: !input hold_seconds
+
+actions:
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: held_open
+          - condition: state
+            entity_id: !input door
+            state: "on"
+        sequence: !input delivery
