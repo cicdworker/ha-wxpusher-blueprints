@@ -1,4 +1,17 @@
-# 冰箱门持续打开提醒 · Home Assistant 蓝图
+# Home Assistant 提醒蓝图
+
+两种演练都可以先在 Home Assistant 本地完成，不需要令牌。确认时间合适后，再考虑给自己的手机加提醒。
+
+| 想验证的情况 | 先用什么演练 | 说明 |
+| --- | --- | --- |
+| 洗衣机中途停转几秒 | 数字辅助元素 | [运行后持续低功率 · Washer](washer-guide.md) |
+| 冰箱开门取物后关上 | 开关辅助元素 | [连续开启才提醒 · Fridge](#fridge) |
+
+[Washer guide in English](washer-guide.md#english) · [Fridge guide in English](#english)
+
+## Fridge
+
+**冰箱门持续打开提醒**
 
 取完牛奶，门开了 6 秒就关好，手机安静。门缝夹住了袋子，门磁持续显示开启，达到设定时间才提醒。持续开着不会按相同间隔重复提醒。门磁必须能识别那条缝。
 

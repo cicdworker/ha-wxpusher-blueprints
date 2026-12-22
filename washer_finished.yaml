@@ -1,0 +1,129 @@
+blueprint:
+  name: 洗衣机持续低功率提醒 · Washer cycle check
+  description: |-
+    先确认持续运行，再等功率持续降到待机区间。只看功率，无法确认程序真的结束。
+    演练选数字辅助元素，初始设为 0。正式使用前按实际功率曲线调整阈值和时长。
+    Start with a Number helper at 0. Calibrate both thresholds and durations before using a W sensor.
+    The default alert stays in Home Assistant. Never paste a token into the blueprint.
+    [演练与手机提醒 / Guide](https://github.com/cicdworker/ha-wxpusher-blueprints/blob/v0.2.0/washer-guide.md)
+    · WxPusher 团队独立维护，AI 辅助 / Independent, AI-assisted.
+  domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    power_source:
+      name: 功率传感器或演练数字 / Power sensor or Number helper
+      description: 选以 W 为单位的瞬时功率，或一个测试用 input_number。Choose watts, never kWh.
+      selector:
+        entity:
+          filter:
+            - domain: sensor
+              device_class: power
+            - domain: input_number
+    run_watts:
+      name: 运行阈值 / Running above
+      description: 必须高于待机阈值。Must exceed the idle threshold.
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 5000
+          step: 0.5
+          unit_of_measurement: W
+          mode: box
+    run_seconds:
+      name: 连续运行秒数 / Seconds above running threshold
+      description: 演练用 10 秒。Demo value only.
+      default: 10
+      selector:
+        number:
+          min: 5
+          max: 3600
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    idle_watts:
+      name: 待机阈值 / Idle below
+      description: 应高于实际待机功率。Set above typical standby draw.
+      default: 3
+      selector:
+        number:
+          min: 0.5
+          max: 5000
+          step: 0.5
+          unit_of_measurement: W
+          mode: box
+    idle_seconds:
+      name: 连续低功率秒数 / Seconds below idle threshold
+      description: 演练用 15 秒。日常要长于中途停转。Allow for pauses during a wash.
+      default: 15
+      selector:
+        number:
+          min: 5
+          max: 7200
+          step: 1
+          unit_of_measurement: s
+          mode: box
+    delivery:
+      name: 提醒动作 / Reminder actions
+      description: |-
+        先保留本地通知。可选添加已配置的 rest_command.wxpusher_washer，无需参数。
+        Rehearse locally. Optionally add the configured washer REST command with no data.
+      default:
+        - action: persistent_notification.create
+          data:
+            title: 洗衣提醒 / Laundry
+            message: 功率已持续降低，洗衣程序可能结束，请确认。Power stayed low. Check the washer.
+      selector:
+        action: {}
+
+mode: single
+max_exceeded: silent
+trigger_variables:
+  washer_power: !input power_source
+  run_w: !input run_watts
+  idle_w: !input idle_watts
+
+triggers:
+  - trigger: template
+    id: running
+    value_template: >-
+      {% set watts = states(washer_power) %}
+      {{ run_w > idle_w and is_number(watts) and (watts | float) > run_w
+         and (washer_power.startswith('input_number.') or state_attr(washer_power, 'unit_of_measurement') == 'W') }}
+    for:
+      seconds: !input run_seconds
+
+actions:
+  - condition: trigger
+    id: running
+  - condition: template
+    value_template: >-
+      {% set watts = states(washer_power) %}
+      {{ run_w > idle_w and is_number(watts) and (watts | float) > run_w
+         and (washer_power.startswith('input_number.') or state_attr(washer_power, 'unit_of_measurement') == 'W') }}
+  - wait_for_trigger:
+      - trigger: template
+        id: idle
+        value_template: >-
+          {% set watts = states(washer_power) %}
+          {{ is_number(watts) and 0 <= (watts | float) < idle_w
+             and (washer_power.startswith('input_number.') or state_attr(washer_power, 'unit_of_measurement') == 'W') }}
+        for:
+          seconds: !input idle_seconds
+      - trigger: template
+        id: invalid
+        value_template: >-
+          {% set watts = states(washer_power) %}
+          {{ not is_number(watts) or (watts | float) < 0
+             or not (washer_power.startswith('input_number.') or state_attr(washer_power, 'unit_of_measurement') == 'W') }}
+    timeout: "12:00:00"
+    continue_on_timeout: false
+  - if:
+      - condition: template
+        value_template: >-
+          {% set watts = states(washer_power) %}
+          {{ wait.trigger is not none and wait.trigger.id == 'idle'
+             and is_number(watts) and 0 <= (watts | float) < idle_w
+             and (washer_power.startswith('input_number.') or state_attr(washer_power, 'unit_of_measurement') == 'W') }}
+    then: !input delivery
