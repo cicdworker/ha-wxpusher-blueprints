@@ -1,0 +1,403 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>洗衣提醒实验室 · 离线演练</title>
+<style>
+:root{--ink:#142e39;--muted:#506875;--line:#d9e3e7;--teal:#006c61;--mint:#dbf6e9;--blue:#245aba;--gold:#a34b09;--paper:#f3f7f8;--red:#a73438}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1120px,94%);margin:auto;padding:26px 0}
+header,.bar,.pieces,.op,.row,.line,.tag,.tabs,.legend{display:flex;align-items:center;gap:10px}
+header,.bar{justify-content:space-between}
+header b{letter-spacing:.05em}
+h1,h2,p{margin:0}
+h1{font-size:clamp(27px,4vw,38px);letter-spacing:-.035em;margin-top:24px}
+h2{font-size:18px;letter-spacing:-.01em}
+small,.muted,footer,.legend{color:var(--muted);font-size:13px}
+.tag{background:var(--mint);color:var(--teal);font-size:13px;font-weight:650;border-radius:20px;padding:4px 12px;gap:6px}
+.tag:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+button,input{font:inherit;color:inherit;background:white;border:1px solid #beced5;border-radius:9px;min-width:0}
+button{cursor:pointer;padding:7px 13px;font-size:14px;font-weight:550;touch-action:manipulation}
+button:hover,button[aria-pressed=true]{background:#173c48;color:white;border-color:#173c48}
+button:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:3px solid #2868c9;outline-offset:2px}
+input{padding:7px 8px;width:100%;height:40px;font-size:16px}
+input[aria-invalid=true]{border-color:var(--red);background:#fff4f4}
+.tabs{flex-wrap:wrap;margin:18px 0;gap:7px}
+.tabs button{border-radius:24px}
+.grid{display:grid;grid-template-columns:minmax(0,1.68fr) minmax(348px,1fr);gap:18px;align-items:start}
+.card{background:white;border:1px solid var(--line);border-radius:19px;padding:22px;box-shadow:0 4px 12px #183b4605;min-width:0}
+section+section,.settings{margin-top:16px}
+.result{background:#163942;color:white;margin:-22px -22px 20px;padding:21px 22px;border-radius:18px 18px 0 0}
+.result p{color:#cbe3e7;font-size:14px}
+.result strong{color:#99f0c9;font-size:25px;display:block;line-height:1.5;margin-bottom:5px}
+.result.quiet strong{color:#ffda9a}
+#moment{font-size:14px;color:#d6ffed}
+.legend{flex-wrap:wrap;gap:5px 15px;margin-top:8px}
+.legend span:before{content:"";display:inline-block;width:17px;margin:0 5px 4px 0;border-top:3px solid var(--blue)}
+.legend .run:before,.legend .idle:before{border-top:2px dashed var(--gold)}
+.legend .idle:before{border-color:var(--teal)}
+.legend .bad:before{border-top:4px dotted var(--red)}
+#chart{display:block;width:100%;height:226px;overflow:visible;margin-top:4px}
+#chart text{font:12px system-ui;fill:#526a75}
+#chart .pin{fill:white;font-size:12px;font-weight:bold}
+.tip{background:#edf5fe;color:#224d82;border-radius:10px;padding:10px 13px;font-size:14px;margin-top:10px}
+.timeline{padding:0;margin:13px 0 0;list-style:none}
+.timeline li{display:grid;grid-template-columns:74px minmax(0,1fr);gap:18px;position:relative}
+.timeline li:not(:last-child):before{position:absolute;content:"";left:75px;top:12px;bottom:-12px;width:2px;background:var(--line)}
+.timeline li:after{position:absolute;left:70px;top:6px;content:"";width:8px;height:8px;border-radius:50%;background:#93aab6;border:2px solid white}
+.timeline li.ok:after{background:var(--teal)}
+.timeline li.warn:after{background:var(--gold)}
+.timeline time{font:600 13px/24px ui-monospace,monospace;color:var(--muted)}
+.timeline li:not(:last-child) div{padding-bottom:14px}
+.timeline .ok b{color:var(--teal)}
+.timeline .warn b{color:var(--gold)}
+.timeline small{display:block}
+.op{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.op label{font-size:13px;font-weight:550}
+.op input{margin-top:3px}
+.op .run{color:var(--gold)}
+.op .idle{color:var(--teal)}
+.settings{border-top:1px solid var(--line);padding-top:16px}
+.row{display:grid;grid-template-columns:26px 1fr 1fr 38px;gap:8px;margin-top:7px}
+.row span{text-align:center;font-size:13px;color:var(--muted)}
+.row button{font-size:21px;padding:1px;height:38px;color:#607580;background:var(--paper);border-color:transparent}
+.row button:hover{background:#ffeded;color:var(--red)}
+.row input.bad{color:var(--red);background:#fff5f5}
+#add{width:100%;margin:11px 0 8px;color:var(--teal);border:1px dashed #7caeab;background:#f6fcfb}
+#add:hover{background:var(--mint)}
+#reset{padding:5px 9px;font-size:13px}
+#rules{margin-top:10px}
+#issue{color:var(--red);font-weight:600}
+#issue:not(:empty){margin-top:12px}
+details{border-top:1px solid var(--line);padding:14px 0 0;margin-top:16px}
+summary{cursor:pointer;font-weight:600}
+details p{margin-top:9px;font-size:14px;color:var(--muted)}
+footer{text-align:center;padding:22px 8px 0}
+[hidden]{display:none!important}
+@media(max-width:850px){
+ main{width:min(94%,680px);padding:15px 0}
+ .grid{grid-template-columns:minmax(0,1fr);gap:14px}
+ .left{display:contents}
+ .log{order:2;margin:0}
+ .card{padding:16px}
+ .result{margin:-16px -16px 16px;padding:16px}
+ h1{margin-top:15px}
+ .tabs{margin:12px 0}
+ .tabs button{padding:7px 11px}
+}
+@media(max-width:390px){
+ .bar{flex-wrap:wrap;gap:3px}
+ .legend{font-size:12px}
+ .card{padding:13px}
+ .result{margin:-13px -13px 13px}
+ .op{gap:8px}
+ .row{gap:5px}
+ header .tag{padding:4px 9px}
+}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <div class="pieces">
+  <svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true">
+   <rect x="1" y="1" width="32" height="36" rx="7" fill="#173c48"/>
+   <circle cx="17" cy="22" r="10" stroke="#fff" stroke-width="2" fill="none"/>
+   <path d="M9 21q4-4 8 0t8 0a8 8 0 0 1-16 0" fill="#86edc4"/>
+   <path d="M7 7h7m10 0h2" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+  </svg>
+  <b>洗衣提醒实验室</b>
+ </div>
+ <span class="tag">离线模拟</span>
+</header>
+<h1>停转多久，才提醒？</h1>
+<p class="muted">选一个场景，再改动下方的功率或计时。结果会立即更新，手机不会收到消息。</p>
+<noscript>请在浏览器中启用 JavaScript 后重新打开本地文件。</noscript>
+<div id="tabs" class="tabs" role="group" aria-label="选择合成场景，同时恢复演练门槛"></div>
+<div class="grid">
+ <div class="left">
+  <section class="card">
+   <div class="result" id="result" role="status" aria-atomic="true">
+    <div class="bar"><strong id="outcome">等待演练</strong><span id="moment"></span></div>
+    <p id="reason"></p>
+   </div>
+   <div id="plot">
+    <div class="bar"><h2>功率变化</h2><small id="duration"></small></div>
+    <div class="legend">
+     <span>功率 W</span><span class="run" id="runLegend"></span><span class="idle" id="idleLegend"></span><span class="bad" id="badLegend">无效</span>
+    </div>
+    <svg id="chart" role="img" aria-label="分段功率曲线，横轴为秒，纵轴为瓦。详细判断见下方时间线。"></svg>
+    <p class="tip" id="tip"></p>
+   </div>
+  </section>
+  <section class="card log" id="log">
+   <div class="bar"><h2>判断过程</h2><small>从启用时算起</small></div>
+   <ol class="timeline" id="events"></ol>
+  </section>
+ </div>
+ <aside class="card">
+  <div class="bar"><h2>提醒条件</h2><button id="reset">恢复当前示例</button></div>
+  <p class="muted" style="margin:5px 0 10px">切换场景会重置参数和时段。</p>
+  <div class="op">
+   <label class="run">运行功率大于（W）<input id="runW" type="number" min="1" max="5000" step="0.5" value="10" required></label>
+   <label>连续运行（秒）<input id="runS" type="number" min="5" max="3600" step="1" value="10" required></label>
+   <label class="idle">待机功率低于（W）<input id="idleW" type="number" min="0.5" max="5000" step="0.5" value="3" required></label>
+   <label>连续低功率（秒）<input id="idleS" type="number" min="5" max="7200" step="1" value="15" required></label>
+  </div>
+  <p id="rules" class="muted"></p>
+  <div class="settings">
+   <div class="bar"><h2>合成时段</h2><small>按顺序连续读入</small></div>
+   <div class="row" aria-hidden="true"><span>序</span><span>功率 W</span><span>持续秒数</span></div>
+   <div id="rows"></div>
+   <button id="add">＋ 添加时段</button>
+   <p class="muted">功率填数字。用 ? 模拟失联，用 kW 模拟单位错误。负数和非数字也按无效读数处理。每段 1 至 86400 整秒，最多 24 段。</p>
+   <p id="issue" role="alert"></p>
+  </div>
+  <details>
+   <summary>怎样把演练用到蓝图里？</summary>
+   <p>下载后用浏览器打开本文件即可。示例为合成数据。先让低功率时长超过洗衣途中最长的停顿，并为采样间隔留余量。待机线应高于平时的待机功率。默认秒数只供练习。</p>
+   <p>蓝图默认只在 Home Assistant 内创建本地通知。另行配置手机动作后，才会在同一判断点尝试发送提醒。建议先观察几轮本地通知。</p>
+   <p>从启用时的第一段开始，若已高于运行线，需先降回运行线或以下再升高。输入按瞬时功率 W 解释。同一区间内的波动可连续计时。已确认运行后，任何无效读数都会取消本轮。</p>
+   <p>每次只等一轮，确认运行后须在 12 小时内完成低功率计时。再次高功率不会延期。重启或重载会丢弃进度，可用新一组时段从头模拟。</p>
+   <p>本页按整秒推演，时段末先结算计时，再读下一段。同秒超时优先。未模拟实际采样延迟、设备状态与通知送达。长时间浸泡、断电后显示 0 W 或读数卡住都可能误判，请查看机器确认。</p>
+  </details>
+ </aside>
+</div>
+<footer>WxPusher 团队独立维护 · AI 辅助开发与编写 · 本页不联网、不保存输入、不发送提醒</footer>
+</main>
+<script id="model">
+"use strict";
+const examples = [
+  ["中途停转", [[0,1],[30,12],[1,6],[30,12],[1,30]], "把连续低功率改成 5 秒，看看 6 秒的短暂停转会不会提前触发提醒。"],
+  ["短时启动", [[0,5],[30,6],[1,25]], "短暂的功率尖峰也可能出现在待机时。把运行时长改为 5 秒，比较结果。"],
+  ["读数中断", [[0,1],[30,12],[1,9],["?",2],[1,25]], "试着把 ? 改为 5，再改为 0。前者只打断低功率计时，后者会继续累计。"],
+  ["恰好压线", [[0,1],[10,12],[30,12],[1,8],[3,12],[1,18]], "功率恰好等于门槛时，对应计时会归零。试把第 5 段功率从 3 改成 2。"],
+  ["长暂停误报", [[0,1],[30,12],[1,20],[30,12],[0,35]], "第 3 段模拟浸泡，机器随后又动了。把连续低功率提高到 25 秒，试着排除这次误报。"],
+  ["启用时已运行", [[30,30],[1,25]], "第一段已经是高功率。试在末尾再加两段，分别填 30 W 持续 12 秒、1 W 持续 20 秒。"],
+  ["两轮洗衣", [[0,1],[30,12],[1,30],[30,12],[0,25]], "持续待机不会重复提醒。第二次完整的启动和停转才能触发下一条。"]
+];
+function reading(raw) {
+  const text = String(raw).trim();
+  const n = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(text) ? Number(text) : NaN;
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
+function simulate(rows, {runW=10,runS=10,idleW=3,idleS=15}={}) {
+  let t=0, highAge=null, lowAge=0, deadline=0;
+  const events=[], notices=[], segments=[];
+  function note(at, title, detail, kind="") { events.push({at,title,detail,kind}); }
+  for (const [raw,seconds] of rows) {
+    const w=reading(raw);
+    const high=w!==null && runW>idleW && w>runW;
+    const low=w!==null && w<idleW;
+    segments.push({start:t,end:t+seconds,w});
+    if (w===null) {
+      note(t,deadline?"无效读数，取消本轮":"无效读数，清空计时","恢复后须重新确认运行，仅回到低功率不会提醒。","warn");
+      deadline=0;
+    } else if (high && highAge===null && t===0) {
+      note(t,"启用时已经高于运行线","先退出高功率区间，再次升高才开始计时。","warn");
+    } else if (high && highAge===0 && !deadline) {
+      note(t,"开始确认运行","功率超过 "+runW+" W，需连续保持 "+runS+" 秒。");
+    } else if (!high && highAge>0 && highAge<runS && !deadline) {
+      note(t,"运行时间不够","只持续了 "+highAge+" 秒，未达到 "+runS+" 秒。","warn");
+    } else if (!deadline && t===0) {
+      note(t,"等待启动","尚未确认运行，单凭低功率不会提醒。");
+    }
+    if (deadline && !low && lowAge) {
+      note(t,"低功率计时归零","只持续了 "+lowAge+" 秒。功率回到 "+idleW+" W 或以上，仍在等待本轮结束。","warn");
+    }
+    if (deadline && low && !lowAge) {
+      note(t,"开始确认待机","连续低于 "+idleW+" W 满 "+idleS+" 秒才提醒。");
+    }
+    // Match the blueprint's offline model: no rising edge when already high at setup.
+    for (let i=0;i<seconds;i++) {
+      t++;
+      highAge=!high ? 0 : highAge===null ? null : highAge+1;
+      if (deadline && t>=deadline) {
+        deadline=0;
+        note(t,"等待超时，取消本轮","确认运行后已满 12 小时，需再次确认运行。","warn");
+      }
+      if (!deadline && highAge===runS) {
+        deadline=t+43200;
+        note(t,"已确认运行","开始等待持续低功率。再次升高不会延长 12 小时上限。","ok");
+      }
+      lowAge=deadline && low ? lowAge+1 : 0;
+      if (lowAge===idleS) {
+        notices.push(t);
+        note(t,"满足提醒条件","低功率已持续 "+idleS+" 秒。本轮到此结束，继续待机不会重复提醒。","ok");
+        deadline=lowAge=0;
+      }
+    }
+  }
+  let status="尚未确认运行。";
+  if (deadline) status=lowAge ? "低功率已持续 "+lowAge+" 秒，还差 "+(idleS-lowAge)+" 秒。" : "运行已确认，仍在等待连续低功率。";
+  else if (highAge>0 && highAge<runS) status="高功率只持续了 "+highAge+" 秒，还差 "+(runS-highAge)+" 秒。";
+  else if (events.length) {
+    const last=events[events.length-1];
+    status=last.title+"。"+last.detail;
+  }
+  return {events,notices,segments,total:t,status};
+}
+</script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const set=(id,value)=>$(id).textContent=value;
+const options=["runW","runS","idleW","idleS"];
+let selected=0, lastPlot=null;
+function draw({segments,notices,total}, {runW,idleW}) {
+  const svg=$("chart"), width=Math.max(240,Math.floor(svg.getBoundingClientRect().width));
+  const maxPower=Math.max(runW,...segments.map(seg=>seg.w || 0));
+  const cap=maxPower>=1e5 ? maxPower : Math.ceil(maxPower);
+  const left=cap>=10000?54:41, right=width-11, bottom=194, top=36;
+  const x=t=>left+(right-left)*(t/total);
+  const y=w=>bottom-(bottom-top)*(w/cap);
+  const format=n=>n>=1e5 ? n.toExponential(0) : Number(n.toFixed(2));
+  const line=(x1,y1,x2,y2,color,style="")=>
+    '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+color+'" '+style+'/>';
+  const label=(a,b,txt,anchor="middle",cls="")=>
+    '<text x="'+a+'" y="'+b+'" text-anchor="'+anchor+'" class="'+cls+'">'+txt+'</text>';
+  let s="";
+  for (const ratio of [0,0.25,0.5,0.75,1]) {
+    const w=cap*ratio;
+    s+=line(left,y(w),right,y(w),"#dfe9ed")+label(left-7,y(w)+4,format(w),"end");
+  }
+  const ticks=Math.min(total,Math.max(1,Math.floor((right-left)/(total>9999?72:49))));
+  for (let i=0;i<=ticks;i++) {
+    const t=Math.round(total*i/ticks);
+    s+=label(x(t),216,t+(i===ticks?" 秒":""),i===ticks?"end":i===0?"start":"middle");
+  }
+  let previous=null;
+  for (const {start,end,w} of segments) {
+    const a=x(start), b=x(end);
+    if (w===null) {
+      s+='<rect x="'+a+'" y="'+top+'" width="'+Math.max(2,b-a)+'" height="'+(bottom-top)+'" fill="#ffe2e0"/>';
+      s+=line((a+b)/2,top,(a+b)/2,bottom,"#a73438",'stroke-width="2" stroke-dasharray="2 4"');
+    } else {
+      s+='<rect x="'+a+'" y="'+y(w)+'" width="'+(b-a)+'" height="'+(bottom-y(w))+'" fill="#e1ecff"/>';
+      if (previous!==null) s+=line(a,y(previous),a,y(w),"#245aba",'stroke-width="2.5"');
+      s+=line(a,y(w),b,y(w),"#245aba",'stroke-width="3"');
+    }
+    previous=w;
+  }
+  for (const [w,color] of [[runW,"#a34b09"],[idleW,"#006c61"]]) {
+    s+=line(left,y(w),right,y(w),color,'stroke-dasharray="6 4" stroke-width="1.6"');
+  }
+  let after=-1;
+  for (const t of notices) {
+    const a=x(t), pill=Math.max(0,Math.min(width-78,a-39));
+    s+=line(a,28,a,bottom,"#006c61",'stroke-width="2"');
+    if (pill>after) {
+      s+='<rect x="'+pill+'" y="3" width="78" height="25" rx="7" fill="#006c61"/>';
+      s+=label(pill+39,20,String(t).length<=4?t+" 秒提醒":t+" 秒","middle","pin");
+      after=pill+80;
+    }
+  }
+  svg.innerHTML=s;
+}
+function appendRow(raw,seconds) {
+  const row=document.createElement("div");
+  row.className="row";
+  row.innerHTML='<span></span><input type="text" inputmode="text" maxlength="24" autocomplete="off" spellcheck="false"><input type="number" min="1" max="86400" step="1" required><button type="button">×</button>';
+  row.children[1].value=raw;
+  row.children[2].value=seconds;
+  row.lastElementChild.onclick=()=>{
+    const next=row.nextElementSibling || row.previousElementSibling;
+    row.remove();
+    update();
+    next.children[1].focus();
+  };
+  $("rows").append(row);
+  return row;
+}
+function choose(i) {
+  selected=i;
+  for (const [n,button] of [...$("tabs").children].entries()) button.setAttribute("aria-pressed",n===i);
+  for (const key of options) $(key).value=$(key).defaultValue;
+  $("rows").replaceChildren();
+  for (const pair of examples[i][1]) appendRow(...pair);
+  update();
+}
+function update() {
+  let error="";
+  const cfg={};
+  for (const id of options) {
+    const input=$(id);
+    cfg[id]=input.valueAsNumber;
+    input.setAttribute("aria-invalid",!input.validity.valid);
+    if (!input.validity.valid) error="请检查提醒条件，功率按 0.5 W 递增，运行时间填 5 至 3600 整秒，低功率时间填 5 至 7200 整秒。";
+  }
+  const {runW,runS,idleW,idleS}=cfg;
+  if (!error && runW<=idleW) error="运行线必须高于待机线。两条线相等或设反时，蓝图不会启动。";
+  set("rules",error?"功率范围为运行线 1 至 5000 W、待机线 0.5 至 5000 W。":"先超过 "+runW+" W 满 "+runS+" 秒，再低于 "+idleW+" W 满 "+idleS+" 秒。恰好等于门槛时不计时。");
+  const count=$("rows").childElementCount, rows=[];
+  $("add").disabled=count>=24;
+  for (const row of $("rows").children) {
+    const [num,power,duration,remove]=row.children;
+    const index=rows.length+1;
+    num.textContent=index;
+    power.setAttribute("aria-label","第 "+index+" 段功率，单位瓦");
+    duration.setAttribute("aria-label","第 "+index+" 段持续秒数");
+    remove.setAttribute("aria-label","删除第 "+index+" 段");
+    remove.disabled=count===1;
+    power.classList.toggle("bad",reading(power.value)===null);
+    duration.setAttribute("aria-invalid",!duration.validity.valid);
+    if (!duration.validity.valid && !error) error="第 "+index+" 段时长请填 1 至 86400 之间的整秒。";
+    rows.push([power.value,duration.valueAsNumber]);
+  }
+  set("issue",error);
+  $("plot").hidden=$("log").hidden=!!error;
+  if (error) {
+    lastPlot=null;
+    set("outcome","请调整输入");
+    set("reason",error);
+    set("moment","");
+    $("result").classList.add("quiet");
+    return;
+  }
+  const result=simulate(rows,cfg);
+  const {notices,events,segments,total,status}=result;
+  $("result").classList.toggle("quiet",!notices.length);
+  set("outcome",notices.length?"预计提醒 "+notices.length+" 次":"全程静默");
+  set("moment",notices.length?"第 "+notices.join("、")+" 秒":"预计提醒 0 次");
+  set("reason",notices.length?"手机文案预览 · 洗衣机功率已持续降低，程序可能结束，请确认。":status);
+  set("duration",rows.length+" 段 · 共 "+total+" 秒");
+  set("runLegend","运行线 "+runW+" W");
+  set("idleLegend","待机线 "+idleW+" W");
+  $("badLegend").hidden=!segments.some(seg=>seg.w===null);
+  const original=examples[selected];
+  const changed=JSON.stringify(rows.map(([v,d])=>[String(v),d]))!==JSON.stringify(original[1].map(([v,d])=>[String(v),d]));
+  set("tip",changed?"观察低功率计时。回到待机线或以上会重新计时，出现无效读数则整轮取消。":original[2]);
+  $("events").replaceChildren();
+  for (const {at,title,detail,kind} of events) {
+    const item=document.createElement("li");
+    item.className=kind;
+    item.innerHTML="<time>"+at+" s</time><div><b>"+title+"</b><small>"+detail+"</small></div>";
+    $("events").append(item);
+  }
+  lastPlot=[result,cfg];
+  draw(...lastPlot);
+}
+examples.forEach(([name],i)=>{
+  const button=document.createElement("button");
+  button.textContent=name;
+  button.onclick=()=>choose(i);
+  $("tabs").append(button);
+});
+$("reset").onclick=()=>choose(selected);
+$("add").onclick=()=>{
+  const row=appendRow(1,20);
+  update();
+  row.children[1].focus();
+  row.children[1].select();
+};
+document.querySelector("aside").addEventListener("input",update);
+window.addEventListener("resize",()=>{ if(lastPlot) draw(...lastPlot); });
+choose(0);
+</script>
+</body>
+</html>
