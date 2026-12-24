@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>门磁断线之后 · 离线演练</title>
+<style>
+*{box-sizing:border-box} body{margin:0;background:#f6f4ee;color:#143b3a;font:16px/1.6 system-ui,sans-serif}
+main{width:min(1060px,94%);margin:28px auto} h1,h2,p{margin:0} h1{font-size:clamp(26px,4vw,42px);line-height:1.25;margin:10px 0}
+h2{font-size:18px;margin-bottom:12px} small,footer,.note{font-size:14px;color:#445c5d} small{font-weight:700;letter-spacing:.08em}
+.grid{display:grid;grid-template-columns:minmax(275px,4fr) minmax(0,6fr);gap:18px;margin:18px 0;align-items:start}
+.panel{padding:20px;background:white;border-radius:18px;border:1px solid #dedfd5}
+.group{display:flex;align-items:center;flex-wrap:wrap;gap:7px;margin:8px 0 14px}
+button,input,select{font:inherit;color:inherit;border:1px solid #a7bcba;padding:7px 11px;border-radius:9px;background:#fff;min-height:42px}
+button{cursor:pointer;font-weight:600}button:hover{background:#e2f4ed}button[disabled]{opacity:.5;cursor:default}
+button[aria-pressed="true"],.primary{background:#145e55;color:white;border-color:#145e55}
+.primary:hover{background:#224a46}input{width:99px;font-variant-numeric:tabular-nums}
+:focus-visible{outline:3px solid #ce6408;outline-offset:2px}
+hr{border:0;border-top:1px solid #e3e5dc;margin:20px 0} #error{color:#993900}
+.score{border-radius:12px;background:#143b3a;color:white;padding:15px 18px;margin-bottom:14px}
+#result{font-weight:700;font-size:21px;color:#b9f8cf}#status{font-size:14px;margin-top:4px}
+ol{padding:0;list-style:none;margin:0;max-height:525px;overflow:auto}
+li{display:grid;grid-template-columns:4em minmax(0,1fr);border-bottom:1px solid #eee;padding:10px;border-radius:5px;overflow-wrap:anywhere}
+li span{font-variant-numeric:tabular-nums;color:#486c67}li b{display:block}
+li.hit{background:#d9f7e5}li.race{background:#fff0cd}li.start{background:#edf5f8}
+footer p+p{margin-top:8px}
+@media(max-width:760px){main{margin:16px auto}.grid{grid-template-columns:1fr;gap:12px}.panel{padding:14px}li{grid-template-columns:3.4em minmax(0,1fr)}}
+</style>
+<main>
+<small>冰箱门提醒蓝图 v0.1.0　/　离线练习</small>
+<h1>第 8 秒又是开门，为什么没提醒？</h1>
+<p>用 10 秒门槛比较前两组。第 6 秒，门磁是断线了，还是确实关上了？两组都在第 8 秒回到 on。</p>
+<div class="grid">
+<section class="panel">
+<h2>选择一组模拟记录</h2>
+<div id="presets" class="group"></div>
+<div class="group"><label for="hold">连续开启</label><input id="hold" type="number" step="1" min="5" max="3600" value="10" required> 秒
+<button id="apply">重算</button></div>
+<p class="note">可改为 5 至 3600 秒。重算会从头推演同一组记录，时间不会自动流逝。</p>
+<hr>
+<h2>再走一步</h2>
+<p class="note">先等指定秒数，再发生所选事件。选「只等候」可观察当前计时是否到期。</p>
+<div class="group"><label for="gap">经过</label><input type="number" id="gap" step="1" min="1" max="7200" value="1" required> 秒</div>
+<div class="group"><label for="action">事件</label><select id="action"></select>
+<button id="step" class="primary">追加</button></div>
+<div class="group"><button id="undo">撤销上一步</button><button id="reset">从关门开始</button></div>
+<p class="note">最多 64 步。换组或重新开始会替换记录，保留门槛。整个页面只在本地模拟。</p>
+<p id="error" role="alert"></p>
+</section>
+<section class="panel">
+<h2 id="name">推演结果</h2>
+<div class="score" aria-live="polite"><p id="result"></p><p id="status"></p></div>
+<ol id="rows" aria-label="状态变化和动作预览" tabindex="0"></ol>
+</section>
+</div>
+<footer>
+<p>模型只在 off → on 时启动计时。假设各次动作立即完成，计时期间状态有效且连续，动作前仍为 on。若关门、中断或重载与到期同秒，单靠整秒记录无法判断先后，单独标示。重载只模拟清除等待且观测值不变的情况。</p>
+<p>本页不读设备、不连接 Home Assistant、不发送任何通知。真实门缝可能未被门磁识别，动作可能延迟或被 single 模式跳过。手机收件须另行验证，见随附的 fridge-lab.md。</p>
+<p>WxPusher 团队独立制作，AI 辅助开发与验证。仅演练合成输入。</p>
+</footer>
+</main>
+<script id="clock">
+// Model one v0.1.0 automation in whole simulated seconds. No I/O.
+const cases = [
+  ["中途断线", "off", [[1,"on"],[5,"unavailable"],[2,"on"],[18,"off"]]],
+  ["真正关门", "off", [[1,"on"],[5,"off"],[2,"on"],[18,"off"]]],
+  ["两次短开", "off", [[1,"on"],[6,"off"],[3,"on"],[6,"off"]]],
+  ["持续开启", "off", [[1,"on"],[8,"on"],[17,"tick"]]],
+  ["重载规则", "off", [[1,"on"],[7,"reload"],[15,"tick"]]],
+  ["起初已开", "on", [[14,"tick"],[1,"off"],[1,"on"],[12,"tick"]]],
+  ["正好踩线", "off", [[1,"on"],[10,"off"]]]
+]
+const states = {off:"关门",on:"开门",unavailable:"不可用",unknown:"未知"}
+const labels = {...states,tick:"只等候",reload:"重载规则"}
+function model(initial, events, hold) {
+  if (!Object.hasOwn(states,initial) || !Number.isInteger(hold) || hold<5 || hold>3600)
+    throw Error("检查初始状态和连续秒数")
+  let now=0, current=initial, due=null
+  const hits=[], races=[], rows=[]
+  function row(time, label, note, kind="") {
+    rows.push({time,label,note,kind})
+  }
+  row(0,"初始 · "+initial,"只读取起始状态，不启动计时")
+  for (const [delta,action] of events) {
+    if (!Number.isInteger(delta) || delta<1 || delta>7200 || !Object.hasOwn(labels,action))
+      throw Error("间隔须为 1 至 7200 的整数秒，请选择已知事件")
+    now+=delta
+    const breaks=action!=="tick" && action!=="on"
+    if (due!==null && due<=now) {
+      if (due===now && breaks) {
+        races.push(due)
+        row(due,"先后待定","计时到期与另一事件同秒，可能有 0 或 1 次动作","race")
+      } else {
+        hits.push(due)
+        row(due,"动作预览","连续开启 "+hold+" 秒，仍为 on。此处只做标记","hit")
+      }
+      due=null
+    }
+    if (action==="tick") {
+      row(now,"经过 "+delta+" 秒",due===null ? "没有正在等待的计时" : "还差 "+(due-now)+" 秒")
+    } else if (action==="reload") {
+      row(now,"重载规则","清除等待，保留模拟状态 "+current+"。不补发")
+      due=null
+    } else if (current===action) {
+      row(now,"仍为 "+current,"同状态更新，不重新计时")
+    } else {
+      const before=current
+      current=action
+      const edge=before+" → "+action
+      if (before==="off" && action==="on") {
+        due=now+hold
+        row(now,edge,"开始计时，最早在第 "+due+" 秒触发","start")
+      } else {
+        row(now,edge,due!==null ? "连续开启被打断，取消计时" :
+          action==="on" ? "上个状态不是 off，不启动计时" :
+          action==="off" ? "下一次转为 on 才计时" : "门的实际位置无法确认")
+        due=null
+      }
+    }
+  }
+  return {now,current,due,hits,races,rows}
+}
+</script>
+<script id="controls">
+const $=id=>document.getElementById(id)
+let initial="off", events=[], selected=-1, hold=10
+function render() {
+  const m=model(initial,events,hold)
+  $("error").textContent=""
+  $("hold").value=String(hold)
+  $("name").textContent=(selected<0?"自定义记录":cases[selected][0])+" · 连续 "+hold+" 秒"
+  $("result").textContent=(m.hits.length?"动作预览 "+m.hits.length+" 次":"确定的动作预览 0 次")+
+    (m.races.length?"，另有 "+m.races.length+" 次先后待定":"")
+  $("status").textContent="第 "+m.now+" 秒　"+states[m.current]+" ("+m.current+")　"+
+    (m.due===null?"没有待处理计时":"距到期还差 "+(m.due-m.now)+" 秒")
+  const list=$("rows")
+  list.replaceChildren()
+  for (const item of m.rows) {
+    const li=document.createElement("li")
+    li.className=item.kind
+    const time=document.createElement("span")
+    time.textContent=item.time+" 秒"
+    const col=document.createElement("div")
+    const title=document.createElement("b")
+    title.textContent=item.label
+    col.append(title,item.note)
+    li.append(time,col)
+    list.append(li)
+  }
+  list.scrollTop=list.scrollHeight
+  $("undo").disabled=!events.length
+  $("step").disabled=events.length>=64
+  Array.from($("presets").children).forEach((b,i)=>b.setAttribute("aria-pressed",i===selected?"true":"false"))
+}
+function edit(callback) {
+  if (!$("hold").checkValidity()) {
+    $("error").textContent="连续开启时间须为 5 至 3600 的整数秒，结果尚未更新。"
+    return
+  }
+  hold=$("hold").valueAsNumber
+  callback()
+  render()
+}
+for (const [id,label] of Object.entries(labels)) {
+  $("action").add(new Option(label+(states[id]?" · "+id:""),id))
+}
+$("action").value="on"
+function choose(i) {
+  selected=i
+  initial=cases[i][1]
+  events=cases[i][2].slice()
+}
+cases.forEach(([label],i)=>{
+  const button=document.createElement("button")
+  button.textContent=label
+  button.onclick=()=>edit(()=>choose(i))
+  $("presets").append(button)
+})
+$("hold").oninput=()=>{$("error").textContent="门槛已改动，点击重算以更新结果。"}
+$("apply").onclick=()=>edit(()=>{})
+$("step").onclick=()=>{
+  if (!$("gap").checkValidity()) {
+    $("error").textContent="间隔须为 1 至 7200 的整数秒，未追加。"
+    return
+  }
+  if (events.length<64) edit(()=>{
+    events.push([$("gap").valueAsNumber,$("action").value])
+    selected=-1
+  })
+}
+$("undo").onclick=()=>edit(()=>{events.pop();selected=-1})
+$("reset").onclick=()=>edit(()=>{initial="off";events=[];selected=-1})
+choose(0)
+render()
+</script>
+</html>
