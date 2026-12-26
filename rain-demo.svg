@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="580" viewBox="0 0 960 580" role="img" aria-labelledby="title desc">
+  <title id="title">同一场雨，第 5 秒会提醒吗？</title>
+  <desc id="desc">四次独立演练都从干转湿。雨水和晾衣开关都保持开启才提醒。雨水 2 秒就停、提前收衣或第 2 秒才打开晾衣开关都不提醒。</desc>
+  <rect width="960" height="580" rx="24" fill="#f6f5ed"/>
+  <path d="M24 0h912q24 0 24 24v82H0V24Q0 0 24 0" fill="#152e3c"/>
+  <g font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif" fill="#152e3c">
+    <text x="35" y="49" font-size="32" font-weight="700" fill="#fff">同一场雨，第 5 秒会提醒吗？</text>
+    <text x="36" y="83" font-size="21" fill="#c7e3e4">每行单独演练，从雨水由干转湿开始计时</text>
+    <g transform="translate(726 10)">
+      <path d="M-10 12Q95 40 200 12v3Q95 43-10 15Z" fill="#d4eff4"/>
+      <path d="M76 18l-18 12-18 5 6 24 14-4v30h64V55l14 4 6-24-18-5-18-12q-16 24-32 0Z" fill="#ffc767"/>
+      <path d="M65 21h6v15h-6ZM113 21h6v15h-6Z" fill="#ffffff"/>
+      <path d="M11 40h6l-6 12H5ZM28 59h6l-7 14h-6ZM166 41h6l-7 14h-6ZM186 59h6l-7 14h-6Z" fill="#79c6fb"/>
+    </g>
+    <g font-size="22" text-anchor="middle">
+      <text x="292" y="145">0 秒</text>
+      <text x="436" y="145">2 秒</text>
+      <text x="652" y="145" font-weight="700">5 秒</text>
+      <text x="796" y="145">7 秒</text>
+      <text x="878" y="145">通知</text>
+    </g>
+    <g font-size="23" font-weight="600">
+      <text x="32" y="199">衣服挂在外面</text>
+      <text x="32" y="293">只报湿 2 秒</text>
+      <text x="32" y="387">中途已收衣</text>
+      <text x="32" y="481">下雨后才开晾衣</text>
+    </g>
+    <path d="M291 157h2v351h-2ZM435 157h2v351h-2ZM795 157h2v351h-2ZM32 238h894v2H32ZM32 332h894v2H32ZM32 426h894v2H32Z" fill="#daddd7"/>
+    <path d="M292 263h504v16H292ZM292 385h504v16H292ZM292 479h504v16H292Z" fill="#dce3df"/>
+    <path d="M292 169h504v16H292ZM292 263h144v16H292ZM292 357h504v16H292ZM292 451h504v16H292Z" fill="#2673b8"/>
+    <path d="M292 197h504v16H292ZM292 291h504v16H292ZM292 385h144v16H292ZM436 479h360v16H436Z" fill="#be5d19"/>
+    <rect x="648" y="155" width="8" height="359" fill="#fff"/>
+    <rect x="650" y="155" width="4" height="359" fill="#152e3c"/>
+    <g text-anchor="middle" font-size="20" font-weight="600">
+      <g fill="#175d99">
+        <text x="247" y="184">湿</text>
+        <text x="247" y="278">湿</text>
+        <text x="247" y="372">湿</text>
+        <text x="247" y="466">湿</text>
+      </g>
+      <g fill="#9a420d">
+        <text x="247" y="212">晾衣</text>
+        <text x="247" y="306">晾衣</text>
+        <text x="247" y="400">晾衣</text>
+        <text x="247" y="494">晾衣</text>
+      </g>
+      <rect x="831" y="166" width="94" height="50" rx="25" fill="#126956"/>
+      <text x="878" y="199" font-size="24" fill="white">1 条</text>
+      <text x="878" y="293" font-size="24">0 条</text>
+      <text x="878" y="387" font-size="24">0 条</text>
+      <text x="878" y="481" font-size="24">0 条</text>
+    </g>
+    <text x="32" y="554" font-size="20">浅灰代表关，彩色代表开。</text>
+    <text x="927" y="554" font-size="19" text-anchor="end" fill="#445f66">WxPusher 团队  ·  AI 辅助  ·  合成示意</text>
+  </g>
+</svg>
