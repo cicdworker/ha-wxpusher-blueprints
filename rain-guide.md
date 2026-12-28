@@ -4,9 +4,27 @@
 
 ![四次独立演练。衣服一直在外面且持续报湿才通知。只湿两秒、中途收好、下雨后才打开晾衣开关都不会通知。](rain-demo.svg)
 
-[查看蓝图](rain_laundry.yaml) · [不用设备，在本机跑测试](check_rain.rb) · [English](#english)
+[离线对照练习](rain-lab.html) · [查看蓝图](rain_laundry.yaml) · [不用设备，在本机跑测试](check_rain.rb) · [English](#english)
 
 WxPusher 团队独立制作，AI 辅助开发与绘图。仅用合成事件离线演练，未在真实 Home Assistant 实例导入、未连接雨水传感器、未实际发送消息。在仓库根目录运行 `ruby check_rain.rb`，可检查蓝图、配置示例并回放 16 组合成事件。
+
+## 没装 Home Assistant，也能先试 28 秒
+
+在上方「离线对照练习」的文件页点 **Download raw file**，保存 `rain-lab.html`。审阅后用浏览器打开这个文件。它是 v0.3.0 发布后新增的独立练习，旧版压缩包里没有。无需设备、账号或令牌。全程只用模拟状态，选完立刻显示结果。
+
+A 组始终在第 2 秒打开晾衣开关，第 6 秒从干转湿，第 11 秒提醒一次。B 组试着只改一个条件。
+
+| B 组选项 | 预期提醒时刻 | 可以核对的细节 |
+| --- | --- | --- |
+| 晚开两秒 | 无 | 第 11 秒只开了 3 秒。第 13 秒晾够 5 秒也不会补发 |
+| 开关中断 | 无 | 第 8 秒关、第 9 秒再开，只算最后连续的 2 秒 |
+| 断线后仍湿 | 无 | 第 8 秒断线，先前的等待被取消。第 10 秒从断线变湿不能重新计时 |
+| 恢复后又下雨 | 第 17 秒 | 第 10 秒恢复为干，第 12 秒才有新的干转湿 |
+| 两次报湿 | 第 11、25 秒 | 第 18 秒报干，第 20 秒重新报湿，于是又检查了一次 |
+
+最后一组保留两段雨水信号，把晾衣开关改成「2 秒开，16 秒收好」。第 25 秒仍然检查，只是这次开关已关，所以只剩第 11 秒一次提醒。现实里收好衣服就把开关关掉。若没有停雨却接连收到提醒，检查传感器有没有短暂误报干。
+
+页面假设动作立即结束，各次开关变化都避开计时到期的瞬间。真实调度和设备收件要另行验证。若想复核 75 种组合，把 [测试文件](check_rain_lab.cjs)、练习网页和 [蓝图](rain_laundry.yaml) 放在同一目录，先审阅文件，再用 Node.js 22 运行 `node check_rain_lab.cjs`。
 
 ## 用两个开关试一次
 
@@ -65,6 +83,8 @@ rest_command:
 - 自动化采用单次运行模式。上一次动作还在执行时，新触发可能跳过。蓝图没有自动重试或补发。只想保留本地通知时，移除 REST 动作并保存。要停止所有提醒，停用这一条自动化。
 
 ## English
+
+For an offline preview, save the raw [rain lab](rain-lab.html), review it and open it locally. The controls are in Chinese. Choose the fifth preset to see two alerts at 11 and 25 seconds. Change only the first selector to its fourth option to bring the laundry in at 16 seconds. You should see only the first alert. No messages are sent.
 
 Use two different Toggle helpers, both initially off. Import the YAML URL above, select a virtual rain sensor first and a laundry-outside toggle second. Keep the default local action. Turn laundry on, then turn rain on for 2 seconds and off. Expect no alert. Turn rain on again for 12 seconds. Expect one local alert around second 5. Turn both off after testing.
 

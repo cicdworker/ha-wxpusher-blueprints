@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>下雨收衣 · 28 秒离线对照</title>
+<style>
+:root{--ink:#173345;--muted:#506979;--line:#d5dfe1;--green:#10705e;--wet:#3977bd;--mark:#95370b;--sand:#f8f6ef}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--sand);font:16px/1.6 system-ui,"PingFang SC","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:1024px;margin:auto;padding:28px 20px}
+h1,h2,p,ol{margin:0}
+h1{font-size:clamp(26px,4vw,39px);letter-spacing:-.03em;line-height:1.25;margin:8px 0 12px}
+h2{font-size:18px}
+small,.key,footer,.hint{color:var(--muted);font-size:14px}
+small{font-weight:700;letter-spacing:.06em}
+.examples,.heading,.key{display:flex;gap:8px 14px;align-items:center;flex-wrap:wrap}
+.examples{margin:18px 0 14px;gap:7px}
+button,select{border:1px solid #9eb1bb;background:white;border-radius:9px;color:inherit;font:inherit;min-height:42px;padding:7px 11px;cursor:pointer}
+button{font-size:15px;font-weight:600;border-radius:24px}
+button:hover{border-color:var(--green)}
+button[aria-pressed=true]{color:white;background:var(--ink);border-color:var(--ink)}
+:focus-visible{outline:3px solid #bc490f;outline-offset:3px}
+.box{background:white;border:1px solid var(--line);padding:19px 22px;border-radius:18px;margin-top:12px}
+.controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+label{font-weight:650;font-size:14px;min-width:0}
+select{display:block;margin-top:5px;width:100%;font-size:16px;font-weight:400}
+.heading{justify-content:space-between;margin-bottom:9px}
+.key{margin-top:14px}
+.key i{display:inline-block;width:17px;height:11px;margin-right:5px;vertical-align:middle;border-radius:3px}
+.line{display:grid;grid-template-columns:3.1rem minmax(0,1fr);gap:8px;align-items:center;margin-top:5px;font-size:14px}
+.lane{position:relative;background:#edf1f2;border-radius:4px;height:17px}
+.lane i,.lane b,.ruler span{position:absolute}
+.lane i{height:100%;top:0;border-radius:3px}
+.out{background:var(--green)}
+.wet{background:var(--wet)}
+.lost{background:repeating-linear-gradient(-45deg,#586473 0 3px,#d9e0e3 3px 6px)}
+.wait{background:#f4cb8d}
+.event{position:relative;height:24px;background:transparent}
+.event i{top:7px;height:10px;border-radius:4px 0 0 4px}
+.event b{top:0;transform:translateX(-50%);color:#fff;font:700 13px/24px system-ui,sans-serif;text-align:center;width:36px;border-radius:12px;background:#61717d}
+.event .hit{background:var(--mark)}
+.ruler{position:relative;height:21px;border-top:1px solid var(--line)}
+.ruler span{transform:translateX(-50%);color:var(--muted);font-size:12px}
+.ruler span:first-child{transform:none}
+.ruler span:last-child{transform:translateX(-100%)}
+.ruler span:before{content:"";display:block;width:1px;height:3px;margin:auto;background:#94a4aa}
+#answer{font-weight:700;color:var(--green)}
+#answer.quiet{color:var(--mark)}
+#notes{list-style:none;padding:0;margin-top:9px}
+#notes li{display:grid;grid-template-columns:3.8rem 1fr;gap:4px;padding:7px 0;border-top:1px solid #e3eaed}
+#notes strong{color:var(--muted);text-align:left}
+#notes .hit{color:var(--mark);font-weight:600}
+.todo{margin-top:14px;background:#e4f3ea;padding:12px 14px;color:#164e40;border-radius:10px}
+footer{margin-top:16px}
+footer p+p{margin-top:6px}
+@media(max-width:790px){main{padding:16px 12px}.controls{grid-template-columns:1fr}.box{padding:15px 14px}.line{grid-template-columns:2.4rem 1fr;gap:3px}button{font-size:14px}.key{font-size:13px}.heading{gap:4px 12px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>HOME ASSISTANT　/　收衣蓝图　·　离线练习</small>
+<h1>同一场雨，会提醒几次？</h1>
+<p>第 6 秒开始报湿，连续 5 秒后检查一次。那一刻，晾衣开关也要已经连续开了至少 5 秒。先对照两条时间线，再选「两次报湿」，试着让第二次提醒消失。</p>
+</header>
+<noscript>需要在本机浏览器中启用 JavaScript 才能计算。也可直接阅读 rain-guide.md 的手动演练。</noscript>
+<div id="examples" class="examples" role="group" aria-label="选一组对照情景"></div>
+<section class="box">
+<div class="heading"><h2>修改 B 组</h2><span class="hint">A 组保持不变，改选后立即重算</span></div>
+<div class="controls">
+<label>晾衣开关<select id="clothes"></select></label>
+<label>第 8 秒起的雨水信号<select id="first"></select></label>
+<label>第 18 秒起的雨水信号<select id="second"></select></label>
+</div>
+<div class="key" aria-label="图例">
+<span><i class="out"></i>晾衣开</span><span><i class="wet"></i>报湿</span><span><i class="lost"></i>断线</span>
+<span><i class="wait"></i>计时</span><span>✓ 提醒　× 跳过</span>
+</div>
+<p class="hint">浅灰表示未晾衣或报干。判断行里的数字是到期秒数，截断的短线表示计时被取消。</p>
+</section>
+<section class="box">
+<div class="heading"><h2>A　先晾衣，持续报湿</h2><strong>1 次 · 第 11 秒</strong></div>
+<div id="base" aria-hidden="true"></div>
+<p class="hint">第 2 秒打开晾衣。第 11 秒已连开 9 秒。此后一直湿，不重复触发。</p>
+</section>
+<section class="box">
+<div class="heading"><h2>B　你的选择</h2><p id="answer" role="status" aria-live="polite"></p></div>
+<div id="chart" aria-hidden="true"></div>
+<ol id="notes" aria-label="B 组事件及判断"></ol>
+<p id="tip" class="todo"></p>
+</section>
+<footer>
+<p>回到 rain-guide.md，先用两个独立的开关辅助元素和默认本地通知核对结果，再决定是否配置手机提醒。</p>
+<p>只模拟 28 秒的合成状态，起初雨水传感器报干、晾衣开关关闭。计时固定为 5 秒，动作按瞬时完成处理。真实设备的延迟、同秒先后和上一轮动作仍在运行都可能改变结果。重载只模拟清除等待，传感器状态不变。</p>
+<p>WxPusher 团队独立制作，AI 辅助开发与测试。页面不联网，不读设备，不发送消息。</p>
+</footer>
+</main>
+<script id="model">
+'use strict';
+const laundry = [
+  ['2 秒开，一直晾着', [[2,'out']]],
+  ['8 秒才开', [[8,'out']]],
+  ['2 秒开，8 秒关，9 秒再开', [[2,'out'],[8,'in'],[9,'out']]],
+  ['2 秒开，16 秒收好', [[2,'out'],[16,'in']]],
+  ['一直关闭', []]
+];
+const early = [
+  ['持续报湿', []],
+  ['转干，10 秒又湿', [[8,'dry'],[10,'wet']]],
+  ['断线，10 秒恢复为湿', [[8,'lost'],[10,'wet']]],
+  ['断线，10 秒干，12 秒湿', [[8,'lost'],[10,'dry'],[12,'wet']]],
+  ['重载自动化，仍湿', [[8,'reload']]]
+];
+const late = [
+  ['持续报湿', []],
+  ['转干，20 秒又湿', [[18,'dry'],[20,'wet']]],
+  ['断线，20 秒恢复为湿', [[18,'lost'],[20,'wet']]]
+];
+const stories = [
+  ['晚开两秒',1,0,0], ['开关中断',2,0,0], ['断线后仍湿',0,2,0],
+  ['恢复后又下雨',0,3,0], ['两次报湿',0,0,1], ['收好后关掉',3,0,1],
+  ['重载规则',0,4,0], ['与 A 相同',0,0,0]
+];
+function replay(clothes,first,second) {
+  const events = [[6,'wet'], ...laundry[clothes][1], ...early[first][1], ...late[second][1]];
+  events.sort((a,b)=>a[0]-b[0]);
+  const bars = {clothes:[], rain:[], checks:[]};
+  const hits = [], notes = [];
+  let rain = 'dry', since = 0, out = null, due = null;
+  function note(t, text, hit=false) { notes.push({t,text,hit}); }
+  function closeRain(t) {
+    if (rain !== 'dry') bars.rain.push([since,t,rain]);
+  }
+  function cancel(t) {
+    if (due === null) return '';
+    bars.checks.push([due-5,t,'wait']);
+    due = null;
+    return ' 本轮计时取消。';
+  }
+  // Rain changes are at even seconds. The laundry switch never changes on a deadline.
+  function advance(t) {
+    if (due === null || due > t) return;
+    const length = out === null ? 0 : due-out;
+    const hit = length >= 5;
+    bars.checks.push([due-5,due,'wait',hit]);
+    if (hit) hits.push(due);
+    const state = out === null ? '晾衣开关关着' : '晾衣开关已连开 '+length+' 秒';
+    note(due, state + (hit ? '，提醒一次。' : '，本次跳过。继续等也不会补发。'),hit);
+    due = null;
+  }
+  for (const [t,kind] of events) {
+    advance(t);
+    if (kind === 'out') {
+      out = t;
+      note(t,'打开晾衣开关。');
+    } else if (kind === 'in') {
+      bars.clothes.push([out,t,'out']);
+      out = null;
+      note(t,'关闭晾衣开关。');
+    } else if (kind === 'reload') {
+      note(t,'重新加载自动化。'+cancel(t)+' 传感器仍湿，没有新的干转湿。');
+    } else {
+      closeRain(t);
+      if (kind === 'wet' && rain === 'dry') {
+        due = t+5;
+        note(t,'从干转湿，准备在第 '+due+' 秒检查晾衣开关。');
+      } else if (kind === 'wet') {
+        note(t,'断线后直接报湿，没有从干转湿，不启动计时。');
+      } else {
+        note(t,(kind === 'lost' ? '雨水传感器断线。' : '传感器报干。')+cancel(t));
+      }
+      rain = kind;
+      since = t;
+    }
+  }
+  advance(28);
+  closeRain(28);
+  if (out !== null) bars.clothes.push([out,28,'out']);
+  let tip;
+  if (hits.length > 1 && first === 3) tip = '断线恢复后先报干，随后两次从干转湿。若第 17 秒收到提醒后就收好了衣服，及时关闭晾衣开关可避免第 25 秒再次提醒。';
+  else if (hits.length > 1) tip = '试把晾衣开关改成「2 秒开，16 秒收好」，观察第 25 秒。实际收好后及时关掉开关。若没有真的停雨，检查传感器是否短暂误报干。';
+  else if (clothes === 4) tip = '晾衣开关一直关着。试试第 2 秒就打开，再对照每次检查的结果。';
+  else if (first === 2 || first === 4) tip = second === 1
+    ? '信号恢复或重载完成时，持续报湿不启动计时。第 20 秒重新从干转湿才会再次计时。'
+    : '断线或重载后，先看实际天气。试把第 18 秒起的信号设为「转干，20 秒又湿」，核对新一轮计时。';
+  else if ((clothes === 1 || clothes === 2) && first === 0) tip = '第 11 秒开关虽然开着，但连续开启还不足 5 秒。挂好衣服就开，收好前保持打开。';
+  else if (clothes === 3) tip = '收好后关闭晾衣开关。只要保持关闭，后续即使雨水再次从干转湿，也不会再提醒。';
+  else tip = '每次从干转湿只判断一次。试选「两次报湿」，再只改变晾衣开关，观察相同雨水信号下的差别。';
+  return {bars,hits,notes,tip};
+}
+</script>
+<script id="controls">
+'use strict';
+const $ = id => document.getElementById(id);
+function element(tag,text,style='') {
+  const node = document.createElement(tag);
+  node.textContent = text;
+  node.className = style;
+  return node;
+}
+const percent = n => (n/28*100)+'%';
+function draw(container, bars) {
+  container.replaceChildren();
+  for (const [caption,items] of [['晾衣',bars.clothes],['雨水',bars.rain],['判断',bars.checks]]) {
+    const row = element('div','','line');
+    const lane = element('div','',items === bars.checks ? 'lane event' : 'lane');
+    for (const [start,end,key,hit] of items) {
+      const block = element('i','',key);
+      block.style.left = percent(start);
+      block.style.width = percent(end-start);
+      lane.append(block);
+      if (hit !== undefined) {
+        const mark = element('b',(hit ? '✓ ' : '× ')+end,hit ? 'hit' : '');
+        mark.style.left = percent(end);
+        lane.append(mark);
+      }
+    }
+    row.append(element('span',caption),lane);
+    container.append(row);
+  }
+  const axis = element('div','','line');
+  const ruler = element('div','','ruler');
+  for (const t of [0,6,11,15,20,25,28]) {
+    const label = element('span',String(t));
+    label.style.left = percent(t);
+    ruler.append(label);
+  }
+  axis.append(element('span','秒'),ruler);
+  container.append(axis);
+}
+const fields = [$('clothes'),$('first'),$('second')];
+const buttons = [];
+function render() {
+  const selection = fields.map(field=>field.selectedIndex);
+  buttons.forEach((button,i)=>button.setAttribute('aria-pressed',
+    String(selection.every((v,k)=>v===stories[i][k+1]))));
+  const {hits,notes,bars,tip} = replay(...selection);
+  draw($('chart'),bars);
+  $('answer').textContent = hits.length ? hits.length+' 次 · 第 '+hits.join('、')+' 秒' : '0 次 · 没有提醒';
+  $('answer').className = hits.length ? '' : 'quiet';
+  $('notes').replaceChildren();
+  for (const {t,text,hit} of notes) {
+    const row = element('li','',hit ? 'hit' : '');
+    row.append(element('strong',t+' 秒'),element('span',text));
+    $('notes').append(row);
+  }
+  $('tip').textContent = tip;
+}
+function choose(i) {
+  fields.forEach((field,k)=>field.selectedIndex=stories[i][k+1]);
+  render();
+}
+fields.forEach((field,i)=>{
+  for (const [label] of [laundry,early,late][i]) field.append(element('option',label));
+  field.addEventListener('change',render);
+});
+stories.forEach(([title],i)=>{
+  const button=element('button',title);
+  button.addEventListener('click',()=>choose(i));
+  $('examples').append(button);
+  buttons.push(button);
+});
+draw($('base'),replay(0,0,0).bars);
+choose(0);
+</script>
+</body>
+</html>
