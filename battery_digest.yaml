@@ -1,0 +1,98 @@
+blueprint:
+  name: 每日电池检查 · Daily battery check
+  description: |-
+    每天定时检查选中的电量百分比。低于或等于阈值时合并提醒一次。
+    默认只更新本地通知。读数不明只在本地提示，不会当作零电量。
+    Check selected batteries at a fixed local time. One local notice per group.
+    Optional actions run only if at least one valid reading is low.
+    [配置和演练 / Guide](https://github.com/cicdworker/ha-wxpusher-blueprints/blob/v0.4.0/battery-guide.md)
+    AI 辅助编写 / AI-assisted.
+  domain: automation
+  homeassistant:
+    min_version: "2024.10.0"
+  input:
+    batteries:
+      name: 电量传感器或演练用数字辅助元素 / Batteries or test helpers
+      description: |-
+        只选单位为 % 的电量。演练时用单位为 % 的数字辅助元素，范围 0 到 100。
+        Use battery sensors with unit % or input_number helpers in percent.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: sensor
+              device_class: battery
+            - domain: input_number
+    threshold:
+      name: 低电量阈值（含） / Alert at or below
+      default: 20
+      selector:
+        number:
+          min: 1
+          max: 50
+          step: 1
+          unit_of_measurement: "%"
+    check_at:
+      name: 每天检查时间 / Local check time
+      default: "19:00:00"
+      selector:
+        time: {}
+    low_actions:
+      name: 有低电量时的额外动作 / Optional actions when low
+      description: |-
+        演练请留空。确认收件后可添加 notify.wxpusher_battery，只填固定消息，不填令牌。
+        Leave empty for local use. Do not enter credentials here.
+      default: []
+      selector:
+        action: {}
+
+mode: single
+triggers:
+  - trigger: time
+    id: daily_check
+    at: !input check_at
+actions:
+  - condition: trigger
+    id: daily_check
+  - variables:
+      selected: !input batteries
+      limit: !input threshold
+      notice: "battery_digest_{{ this.entity_id | replace('.', '_') }}"
+  - variables:
+      report: >-
+        {% set ns = namespace(low=[], missing=[]) %}
+        {% for id in selected | unique %}
+          {% set raw = states(id) %}
+          {% set level = raw | float(-1) %}
+          {% set allowed = id.startswith('input_number.') or
+              (id.startswith('sensor.') and state_attr(id, 'device_class') == 'battery') %}
+          {% if not allowed or state_attr(id, 'unit_of_measurement') != '%'
+                or not is_number(raw) or not (0 <= level <= 100) %}
+            {% set ns.missing = ns.missing + [id] %}
+          {% elif level <= limit | float %}
+            {% set ns.low = ns.low + [id] %}
+          {% endif %}
+        {% endfor %}
+        {{ dict(low=ns.low, missing=ns.missing) }}
+  - if:
+      - condition: template
+        value_template: "{{ report.low | count > 0 or report.missing | count > 0 }}"
+    then:
+      - action: persistent_notification.create
+        data:
+          notification_id: "{{ notice }}"
+          title: 每日电池检查 / Daily battery check
+          message: |-
+            电量 ≤ {{ limit | int }}% / Low ({{ report.low | count }})
+            {{ report.low | join(', ') or '—' }}
+
+            无法判断 / Unavailable or invalid ({{ report.missing | count }})
+            {{ report.missing | join(', ') or '—' }}
+    else:
+      - action: persistent_notification.dismiss
+        data:
+          notification_id: "{{ notice }}"
+  - if:
+      - condition: template
+        value_template: "{{ report.low | count > 0 }}"
+    then: !input low_actions
